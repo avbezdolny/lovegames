@@ -12,9 +12,8 @@ local garbochess = {}
 -- Very needed for scripting. Just could not find better.
 --
 
--- require "bit"
-require("modules/nobitop")
-bit = bitwises.bitwises
+-- require("modules/nobitop")
+bit = require "bit"  -- bitwises.bitwises
 
 g_timeout = 5;        -- can set maximum seconds for analysing
 g_maxfinCnt = 100000;    -- can set limit of moves to analyse
@@ -28,8 +27,7 @@ g_foundmove = 0;
 -- Board code
 --
 
--- This somewhat funky scheme means that a piece is indexed by it's lower 4 bits when accessing in arrays.  The fifth bit (black bit)
--- is used to allow quick edge testing on the board.
+-- This somewhat funky scheme means that a piece is indexed by it's lower 4 bits when accessing in arrays. The fifth bit (black bit) is used to allow quick edge testing on the board.
 
 colorBlack = 0x10;
 colorWhite = 0x08;
