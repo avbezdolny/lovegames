@@ -12,6 +12,7 @@ W = 1280
 H = 720
 
 -- local settings
+local splash = require("splash")
 local lume = require("modules/lume")
 local tick = require("modules/tick")
 local group = tick.group()
@@ -21,7 +22,7 @@ local particles = {}
 local cell = 240
 local msg_font = love.graphics.newFont( "JetBrainsMono-ExtraBold.ttf", 30 )
 local msg_text = "info"
-
+local game_loaded = false
 
 
 function draw_button(bx, by, bwidth, bheight, bcolor, bcolor2)  -- global
@@ -76,7 +77,9 @@ local function save_game()
 end
 
 
-function love.load()
+local function init_game()
+    game_loaded = true
+    
     -- default particles
     for _p=1,90 do
         table.insert( particles, { x=0, y=0, size=10, color=color_bg, dir={0, 1} } )
@@ -127,80 +130,101 @@ function love.load()
 end
 
 
+function love.load()
+    -- Запускаем заставку, а после её завершения инициализируем игру
+    splash.start("images/logo.png", init_game)
+end
+
+
 function love.update(dt)
-    -- Защита от «скачка смерти» при переносе окна
-    if dt > 0.25 then
-        dt = 0.25
-    end
+    -- Пока идёт заставка, сцену не обновляем
+    if splash.update(dt) then return end
     
-    group:update(dt)
-    
-    if is_anim then
-        -- particles
-        for p=1,#particles do
-            particles[p].x = particles[p].x + particles[p].size * dt * 6 * particles[p].dir[1]
-            particles[p].y = particles[p].y + particles[p].size * dt * 6 * particles[p].dir[2]
-            if (particles[p].x > W) or (particles[p].x + particles[p].size < 0) or (particles[p].y > H) or (particles[p].y + particles[p].size < 0) then
-                local particles_colors = { {177/255, 204/255, 51/255}, {146/255, 211/255, 245/255}, {241/255, 179/255, 28/255}, {234/255, 90/255, 71/255}, {179/255, 153/255, 200/255}, {252/255, 234/255, 43/255} }
-                local particles_alpha = {0.3, 0.6}
-                local dir = { {0, 1}, {0, -1}, {1, 0}, {-1, 0} }
-                particles[p].size = love.math.random( math.floor(cell/30), math.ceil(cell/15) )
-                local c = love.math.random( 1, 6 )
-                local a = love.math.random( 1, 2 )
-                local pc = particles_colors[c]
-                pc[4] = particles_alpha[a]
-                particles[p].color = pc
-                local d = love.math.random( 1, 4 )
-                particles[p].dir = dir[d]
-                if dir[d][1] == 0 then
-                    particles[p].x = love.math.random( 0, W - particles[p].size )
-                    if dir[d][2] > 0 then particles[p].y = -particles[p].size else particles[p].y = H end
-                else
-                    particles[p].y = love.math.random( 0, H - particles[p].size )
-                    if dir[d][1] > 0 then particles[p].x = -particles[p].size else particles[p].x = W end
+    if game_loaded then
+        -- Защита от «скачка смерти» при переносе окна
+        if dt > 0.25 then
+            dt = 0.25
+        end
+        
+        group:update(dt)
+        
+        if is_anim then
+            -- particles
+            for p=1,#particles do
+                particles[p].x = particles[p].x + particles[p].size * dt * 6 * particles[p].dir[1]
+                particles[p].y = particles[p].y + particles[p].size * dt * 6 * particles[p].dir[2]
+                if (particles[p].x > W) or (particles[p].x + particles[p].size < 0) or (particles[p].y > H) or (particles[p].y + particles[p].size < 0) then
+                    local particles_colors = { {177/255, 204/255, 51/255}, {146/255, 211/255, 245/255}, {241/255, 179/255, 28/255}, {234/255, 90/255, 71/255}, {179/255, 153/255, 200/255}, {252/255, 234/255, 43/255} }
+                    local particles_alpha = {0.3, 0.6}
+                    local dir = { {0, 1}, {0, -1}, {1, 0}, {-1, 0} }
+                    particles[p].size = love.math.random( math.floor(cell/30), math.ceil(cell/15) )
+                    local c = love.math.random( 1, 6 )
+                    local a = love.math.random( 1, 2 )
+                    local pc = particles_colors[c]
+                    pc[4] = particles_alpha[a]
+                    particles[p].color = pc
+                    local d = love.math.random( 1, 4 )
+                    particles[p].dir = dir[d]
+                    if dir[d][1] == 0 then
+                        particles[p].x = love.math.random( 0, W - particles[p].size )
+                        if dir[d][2] > 0 then particles[p].y = -particles[p].size else particles[p].y = H end
+                    else
+                        particles[p].y = love.math.random( 0, H - particles[p].size )
+                        if dir[d][1] > 0 then particles[p].x = -particles[p].size else particles[p].x = W end
+                    end
                 end
             end
         end
-    end
-    
-    if current_state and current_state.update then
-        current_state.update(dt)
+        
+        if current_state and current_state.update then
+            current_state.update(dt)
+        end
     end
 end
 
 
 function love.draw()
-    -- background image
-    love.graphics.setColor(1, 1, 1, 1)
-    for y = 0, H, 800 do
-        for x = 0, W, 800 do
-            love.graphics.draw(image_paper, x, y)
-        end
-    end
-
-    -- particles
-    for p=1,#particles do
-        love.graphics.setColor(particles[p].color)
-        love.graphics.rectangle("fill", particles[p].x, particles[p].y, particles[p].size, particles[p].size)
-    end
-
-    if current_state and current_state.draw then
-        current_state.draw()
-    end
+    -- Пока идёт заставка, рисуем только её
+    if splash.draw() then return end
     
-    if is_msg then
-        draw_button(W * 0.5 - cell + cell * 0.025, H * 0.5 - cell * 0.5 + cell * 0.025, cell * 2, cell, {0, 0, 0, 0.25}, {0, 0, 0, 0})
-        draw_button(W * 0.5 - cell, H * 0.5 - cell * 0.5, cell * 2, cell, {252/255, 234/255, 43/255})
-        local _, tlines = msg_font:getWrap(msg_text, cell * 2)
-        local totalTextHeight = #tlines * msg_font:getHeight()
-        love.graphics.setColor(color_fg)
-        love.graphics.setFont(msg_font)
-        love.graphics.printf(msg_text, W * 0.5 - cell, H * 0.5 - totalTextHeight * 0.5, cell * 2, "center")
+    if game_loaded then
+        -- background image
+        love.graphics.setColor(1, 1, 1, 1)
+        for y = 0, H, 800 do
+            for x = 0, W, 800 do
+                love.graphics.draw(image_paper, x, y)
+            end
+        end
+    
+        -- particles
+        for p=1,#particles do
+            love.graphics.setColor(particles[p].color)
+            love.graphics.rectangle("fill", particles[p].x, particles[p].y, particles[p].size, particles[p].size)
+        end
+    
+        if current_state and current_state.draw then
+            current_state.draw()
+        end
+        
+        if is_msg then
+            draw_button(W * 0.5 - cell + cell * 0.025, H * 0.5 - cell * 0.5 + cell * 0.025, cell * 2, cell, {0, 0, 0, 0.25}, {0, 0, 0, 0})
+            draw_button(W * 0.5 - cell, H * 0.5 - cell * 0.5, cell * 2, cell, {252/255, 234/255, 43/255})
+            local _, tlines = msg_font:getWrap(msg_text, cell * 2)
+            local totalTextHeight = #tlines * msg_font:getHeight()
+            love.graphics.setColor(color_fg)
+            love.graphics.setFont(msg_font)
+            love.graphics.printf(msg_text, W * 0.5 - cell, H * 0.5 - totalTextHeight * 0.5, cell * 2, "center")
+        end
     end
 end
 
 
 function love.keypressed(key)
+    --[[if splash.active then
+        splash.skip()
+        return
+    end]]
+    
     if current_state and current_state.keypressed then
         current_state.keypressed(key)
     end
