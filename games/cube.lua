@@ -14,7 +14,6 @@ local camera
 local environment
 local root_node
 local scene
-local k = {x = 1, y = 1}
 local select_box
 
 -- colors
@@ -181,12 +180,6 @@ end
 local function resize()
     --W = love.graphics.getWidth()
     --H = love.graphics.getHeight()
-    
-    if love.window.getFullscreen() then
-        k = {x = 1, y = 1}
-    else
-        k = {x = W / 1280, y = H / 720}
-    end
 
     cell_size = math.min(W / 6, H / 6)
     touch_path = cell_size / 10
@@ -197,7 +190,7 @@ local function resize()
     love.graphics.setFont(game_font)
     
     camera = menori.PerspectiveCamera(60, W/H, 0.5, 32)
-    environment = menori.Environment(camera)
+    environment.camera = camera  -- environment = menori.Environment(camera)
 end
 
 
@@ -567,13 +560,13 @@ avbezdolny.github.io]])
     
     s:set_namespace(game_lang)
     
-    resize()
-    
     -- Menori 3D
     camera = menori.PerspectiveCamera(60, W/H, 0.5, 32)
     environment = menori.Environment(camera)
     root_node = menori.Node()
     scene = menori.Scene()
+    
+    resize()
     
     local cube = create_cube2x2x2()
     root_node:attach(cube)
@@ -638,14 +631,14 @@ function game.update(dt)
     group:update(dt)
     tween:update(dt)
     
-    scene:update_nodes(root_node, environment)
     local zoom = 4.0
     if H > W then zoom = 6.0 end
     local q = quat.from_euler_angles(0, 0, 0) * vec3.unit_z * zoom
     local v = vec3(0, 0, 0)
-    camera.center = v
-    camera.eye = q + v
-    camera:update_view_matrix()
+    environment.camera.center = v
+    environment.camera.eye = q + v
+    environment.camera:update_view_matrix()
+    scene:update_nodes(root_node, environment)
 end
 
 
@@ -771,9 +764,9 @@ local function touch_box(mouse_x, mouse_y)
                     node_side:traverse(function (node_marker)
                         if node_marker.name == 'marker' then
                             
-                            local xy = camera:world_to_screen_point( node_marker:get_world_position() )
-                            xy.x = round(xy.x) * k.x
-                            xy.y = round(xy.y) * k.y
+                            local xy = environment.camera:world_to_screen_point( node_marker:get_world_position(), {0, 0, W, H} )
+                            xy.x = round(xy.x)
+                            xy.y = round(xy.y)
                             table.insert(matrix, xy)
                         
                         end
@@ -1114,6 +1107,7 @@ function game.resize(w, h)
     --print(("Window resized to width: %d and height: %d."):format(w, h))
     group:delay(function() resize() end, 0.150)
 end
+
 
 function game.focus(f)
   if not f then  -- Window is not focused
