@@ -247,7 +247,7 @@ function launcher.mousereleased( x, y, button, istouch, presses )
     elseif is_collide(x, y, W - cell_size * 0.5 - cell_size / 6, H * 0.5 - cell_size * 0.25, cell_size * 0.5, cell_size * 0.5) and press_button == "exit" then
         if is_sound then sound_click:play() end
         if is_show_info then
-            love.system.openURL("https://pay.cloudtips.ru/p/ab3baa65")
+            love.system.openURL("https://github.com/avbezdolny/lovegames")
         else
             group:delay(function() love.event.quit(0) end, 0.150)
         end
